@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrix Heart</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+}
+
+canvas{
+    display:block;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const fontSize = 20;
+const cols = Math.floor(canvas.width / fontSize);
+
+const drops = [];
+const offsets = [];
+let heartOpacity = 0;
+let flicker = 0;
+let orbit = 0;
+let heartGlow = 0;
+const mouse = {
+    x: -9999,
+    y: -9999
+};
+
+window.addEventListener("mousemove", e => {
+
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+
+});
+
+const glitchSymbols = [
+    "愛", // любовь
+    "恋",
+    "♡"
+];
+
+for(let i = 0; i < cols; i++){
+    drops[i] = Math.random() * canvas.height / fontSize;
+offsets[i] = 0;
+}
+function heart(x,y){
+
+    const nx =
+        (x - canvas.width/2)/180;
+
+    const ny =
+        (y - canvas.height/2)/-180;
+
+    return (
+        Math.pow(nx*nx + ny*ny - 1,3) -
+        nx*nx*ny*ny*ny
+    );
+}
+function draw(){
+
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.font = fontSize + "px monospace";
+
+    for(let i=0;i<drops.length;i++){
+
+        const rand = Math.random();
+
+
+
+let text;
+
+// редкие глитчи
+if(rand > 0.99){
+
+    text = glitchSymbols[
+        Math.floor(Math.random() * glitchSymbols.length)
+    ];
+
+}else if(rand > 0.98){
+
+    text = "♡";
+
+}else{
+
+    text = rand > 0.5 ? "0" : "1";
+
+}
+
+
+        let x = i * fontSize;
+let y = drops[i] * fontSize;
+
+// дистанция до курсора
+const dx = x - mouse.x;
+const dy = y - mouse.y;
+
+const dist = Math.sqrt(dx * dx + dy * dy);
+const h = heart(x,y);
+
+const inside =
+    h < 0;
+
+const edge =
+    Math.abs(h) < 0.05;
+
+const nearHeart =
+    edge &&
+    dist < 320;
+if(dist < 220){
+
+    heartGlow += 1;
+
+}else{
+
+    heartGlow *= 0;
+
+}
+const angle =
+    Math.atan2(
+        y - canvas.height/2,
+        x - canvas.width/2
+    );
+// искажение возле мышки
+if(nearHeart){
+
+    // движение по контуру
+    x += -Math.sin(angle) * 8;
+    y +=  Math.cos(angle) * 8;
+
+}
+if(inside){
+
+    flicker += 0.02;
+
+    const pulse =
+        0.75 +
+        Math.sin(flicker) * 0.25;
+
+    heartOpacity += 0.002;
+
+    if(heartOpacity > 1){
+        heartOpacity = 1;
+    }
+
+ ctx.fillStyle =
+`rgba(
+    255,
+    50,
+    80,
+    ${heartOpacity * pulse}
+)`;
+
+    ctx.shadowColor = "#ff0099";
+    ctx.shadowBlur = 20;
+if(edge && dist < 220){
+
+    ctx.shadowColor = "#ff006a";
+
+    ctx.shadowBlur = 45;
+
+}
+
+}else{
+
+    ctx.fillStyle = "rgba(0,255,70,0.22)";
+    ctx.shadowBlur = 0;
+
+}
+
+ctx.fillText(text, x, y);
+
+        if(y > canvas.height && Math.random() > 0.6){
+            drops[i] = 3;
+        }
+
+           if(nearHeart){
+
+    // внутри сердца поток почти зависает
+    drops[i] += 0.02;
+
+}else{
+
+    // обычный matrix rain
+    drops[i] += 1;
+
+}
+    }
+}
+
+setInterval(draw,33);
+
+window.addEventListener("resize",()=>{
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
